@@ -1,0 +1,7 @@
+services:
+  orders-api:
+    build: .
+    image: orders-api:local
+    ports: ["8080:8080"]
+    environment: {ENVIRONMENT: local, APP_VERSION: "1.0.0"}
+    restart: unless-stopped
