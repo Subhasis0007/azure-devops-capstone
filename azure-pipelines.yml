@@ -1,0 +1,40 @@
+trigger: [main]
+pool: {vmImage: ubuntu-latest}
+variables:
+  imageName: orders-api
+  tag: $(Build.BuildId)
+stages:
+  - stage: BuildTest
+    jobs:
+      - job: Build
+        steps:
+          - task: UsePythonVersion@0
+            inputs: {versionSpec: "3.12"}
+          - script: python -m unittest discover -s tests -v
+            displayName: Unit tests
+          - task: Docker@2
+            displayName: Build and push to ACR
+            inputs:
+              command: buildAndPush
+              repository: $(imageName)
+              dockerfile: Dockerfile
+              containerRegistry: acr-service-connection
+              tags: $(tag)
+  - stage: Deploy
+    dependsOn: BuildTest
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    jobs:
+      - deployment: DeployAKS
+        environment: production
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - task: HelmDeploy@1
+                  inputs:
+                    command: upgrade
+                    chartType: FilePath
+                    chartPath: helm/orders-api
+                    releaseName: orders-api
+                    namespace: orders
+                    overrideValues: image.tag=$(tag)
