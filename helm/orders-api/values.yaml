@@ -1,0 +1,9 @@
+replicaCount: 2
+image: {repository: orders-api, tag: "1.0.0", pullPolicy: IfNotPresent}
+service: {type: ClusterIP, port: 80}
+ingress: {enabled: true, className: nginx, host: orders.example.com}
+resources:
+  requests: {cpu: "100m", memory: "128Mi"}
+  limits: {cpu: "500m", memory: "256Mi"}
+autoscaling: {enabled: true, minReplicas: 2, maxReplicas: 6, targetCPUUtilizationPercentage: 70}
+env: {ENVIRONMENT: production, APP_VERSION: "1.0.0"}
